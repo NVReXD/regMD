@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RegMD 2.0.0 — Документация команд и реализации</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181c26;
+      --border: #2a3142;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --purple: #bc8cff;
+      --gold: #e3b341;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 16px 64px;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header, .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.2rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .subtitle { color: var(--muted); margin: 0; }
+    .nav { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .nav a {
+      color: var(--accent);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .nav a.active { background: rgba(88,166,255,0.15); border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; }
+    code {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: #a5d6ff;
+      white-space: nowrap;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .b-all { background: rgba(63,185,80,0.15); color: var(--green); }
+    .b-op { background: rgba(227,179,65,0.15); color: var(--gold); }
+    .b-cli { background: rgba(188,140,255,0.15); color: var(--purple); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .box {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .box h3 { margin: 0 0 8px; font-size: 1rem; color: var(--gold); }
+    .box ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 0.9rem; }
+    .box li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="nav">
+      <a href="checklist.html">Чек-лист проверки</a>
+      <a href="commands.html" class="active">Команды и реализация</a>
+      <a href="optimization.html">Анализ и оптимизации</a>
+    </div>
+    <h1>RegMD 2.0.0 — Документация команд и архитектуры</h1>
+    <p class="subtitle">Minecraft 1.21.11 (Fabric) | Mojang Official Mappings | ProGuard Obfuscation</p>
+  </header>
+
+  <div class="section">
+    <h2>1. Команды сервера и клиента</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Команда</th>
+          <th>Доступ</th>
+          <th>Описание</th>
+          <th>Реализация</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>/r &lt;пароль&gt;</code><br><code>/register &lt;пароль&gt;</code></td>
+          <td><span class="badge b-all">Игрок</span></td>
+          <td>Первичная регистрация. Пароль (&ge; 4 символов, без пробелов) хэшируется в SHA-256 и сохраняется с текущим HWID.</td>
+          <td><code>AuthCommands</code> &rarr; <code>AuthManager.register()</code></td>
+        </tr>
+        <tr>
+          <td><code>/l &lt;пароль&gt;</code><br><code>/login &lt;пароль&gt;</code></td>
+          <td><span class="badge b-all">Игрок</span></td>
+          <td>Вход по паролю (сравнение в постоянном времени через <code>MessageDigest.isEqual</code>). Снимает режим Spectator и возвращает позицию.</td>
+          <td><code>AuthCommands</code> &rarr; <code>AuthManager.login()</code></td>
+        </tr>
+        <tr>
+          <td><code>/regmd auto on|off</code></td>
+          <td><span class="badge b-cli">Клиент</span></td>
+          <td>Включает или отключает клиентскую авто-авторизацию по сохранённому паролю.</td>
+          <td><code>ClientAuthCommands</code> &rarr; <code>ClientAuthConfig</code></td>
+        </tr>
+        <tr>
+          <td><code>/regmd setpassword &lt;пароль&gt;</code></td>
+          <td><span class="badge b-cli">Клиент</span></td>
+          <td>Вручную сохраняет пароль для авто-входа на текущем сервере.</td>
+          <td><code>ClientAuthCommands</code></td>
+        </tr>
+        <tr>
+          <td><code>/regmd clear</code></td>
+          <td><span class="badge b-cli">Клиент</span></td>
+          <td>Удаляет сохранённый пароль для текущего сервера.</td>
+          <td><code>ClientAuthCommands</code></td>
+        </tr>
+        <tr>
+          <td><code>/regmd status</code> / <code>/regmd hwid</code></td>
+          <td><span class="badge b-cli">Клиент</span></td>
+          <td>Показывает статус авто-входа и локальный SHA-256 отпечаток железа (HWID).</td>
+          <td><code>ClientAuthCommands</code> &rarr; <code>ClientHwidProvider</code></td>
+        </tr>
+        <tr>
+          <td><code>/hwidban &lt;ник&gt; [причина]</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Банит HWID онлайн- или оффлайн-игрока и мгновенно кикает всех онлайн-игроков с этим HWID.</td>
+          <td><code>AuthCommands</code> &rarr; <code>AuthManager.banHwidByTarget()</code></td>
+        </tr>
+        <tr>
+          <td><code>/hwidunban &lt;ник|hwid&gt;</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Снимает HWID-бан по последнему нику или хэшу HWID.</td>
+          <td><code>AuthCommands</code> &rarr; <code>HwidBanStorage.unban()</code></td>
+        </tr>
+        <tr>
+          <td><code>/hwidbanlist</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Выводит список всех активных HWID-банов.</td>
+          <td><code>AuthCommands</code> &rarr; <code>HwidBanStorage.listBans()</code></td>
+        </tr>
+        <tr>
+          <td><code>/ac mods &lt;ник&gt;</code><br><code>/anticheat mods &lt;ник&gt;</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Запрашивает у клиента список модов, активных ресурспаков и шейдеров с SHA-256 и сохраняет JSON в <code>mod_dumps/</code>.</td>
+          <td><code>AntiCheatCommands</code> &rarr; <code>AntiCheatManager</code></td>
+        </tr>
+        <tr>
+          <td><code>/ac alerts</code><br><code>/anticheat alerts</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Показывает последние 15 срабатываний на подозрительные классы, ресурспаки и шейдеры.</td>
+          <td><code>AntiCheatCommands</code> &rarr; <code>AntiCheatStorage</code></td>
+        </tr>
+        <tr>
+          <td><code>/prefix &lt;ник&gt; &lt;префикс|clear&gt;</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Устанавливает/сбрасывает префикс (поддерживаются <code>&amp;</code>-цвета) без использования Scoreboard.</td>
+          <td><code>AdminCommands</code> &rarr; <code>AdminManager.setPrefix()</code></td>
+        </tr>
+        <tr>
+          <td><code>/nickcolor &lt;ник&gt; &lt;цвет|clear&gt;</code></td>
+          <td><span class="badge b-op">OP (2+) / Консоль</span></td>
+          <td>Устанавливает цвет ника (имя цвета вроде <code>gold</code>, <code>aqua</code> или HEX <code>#RRGGBB</code>).</td>
+          <td><code>AdminCommands</code> &rarr; <code>AdminManager.setNickColor()</code></td>
+        </tr>
+        <tr>
+          <td><code>/vanish</code> / <code>/v</code></td>
+          <td><span class="badge b-op">OP (2+)</span></td>
+          <td>Полная серверная невидимость: удаление из Tab и отключение отправки пакетов сущности не-OP игрокам.</td>
+          <td><code>AdminCommands</code> &rarr; <code>TrackedEntityMixin</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>2. Архитектура и потоки данных</h2>
+    <div class="grid">
+      <div class="box">
+        <h3>Криптография (X25519 + AES-256-GCM)</h3>
+        <ul>
+          <li><code>PacketCrypto</code> генерирует эфемерные ключи <code>X25519</code> и 16-байтовый <code>challenge</code> при каждом входе.</li>
+          <li>Сессионный ключ: <code>SHA-256(sharedSecret || challenge)</code>.</li>
+          <li>Шифруются: <code>EncryptedHelloPayload</code> (HWID + скан), <code>AutoLoginPayload</code> и <code>ModListChunkPayload</code>.</li>
+          <li>Таймаут challenge — 200 тиков (10 сек), иначе кик.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Заморозка и анти-чит</h3>
+        <ul>
+          <li>Неавторизованный игрок переводится в <code>GameType.SPECTATOR</code> на <code>minY - 3.0</code> с удержанием позиции каждый тик.</li>
+          <li><code>ClientAntiCheat</code> сканирует JVM-пакеты, <code>.class</code> внутри JAR в <code>mods/</code>, активные <code>resourcepacks/</code> и <code>shaderpacks/</code>.</li>
+          <li>Оповещения о смурфах и читах доставляются онлайн-OP сразу и оффлайн-OP при следующем входе.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Конфигурация и файлы на сервере</h3>
+        <ul>
+          <li><code>config/regmd/accounts.json</code> — UUID, ник, SHA-256, HWID.</li>
+          <li><code>config/regmd/hwid_bans.json</code> — HWID-баны.</li>
+          <li><code>config/regmd/smurf_alerts.json</code> — алерты твинков.</li>
+          <li><code>config/regmd/profiles.json</code> — префиксы, цвета, vanish.</li>
+          <li><code>config/regmd/anticheat/mod_dumps/</code> — JSON-дампы SHA-256.</li>
+          <li><code>config/regmd/anticheat/suspicious/</code> — логи срабатываний.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

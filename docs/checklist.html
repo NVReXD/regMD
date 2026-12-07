@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RegMD 2.0.0 — Чек-лист тестирования</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181c26;
+      --border: #2a3142;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 16px 64px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .subtitle { color: var(--muted); margin: 0 0 16px; }
+    .nav { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .nav a {
+      color: var(--accent);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .nav a.active { background: rgba(88,166,255,0.15); border-color: var(--accent); }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: #0b0e14;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.2s ease;
+    }
+    .progress-text { font-weight: 600; min-width: 90px; text-align: right; }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    .section h2 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    label.item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    label.item:hover { background: rgba(255,255,255,0.03); }
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .item-title { font-weight: 600; display: block; }
+    .item-desc { color: var(--muted); font-size: 0.9rem; display: block; margin-top: 2px; }
+    code {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: #a5d6ff;
+    }
+    .btn-reset {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn-reset:hover { color: var(--text); border-color: var(--red); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="nav">
+      <a href="checklist.html" class="active">Чек-лист проверки</a>
+      <a href="commands.html">Команды и реализация</a>
+      <a href="optimization.html">Анализ и оптимизации</a>
+    </div>
+    <h1>RegMD 2.0.0 — Чек-лист проверки работы мода</h1>
+    <p class="subtitle">Fabric 1.21.11 | Прогресс сохраняется автоматически в браузере (localStorage)</p>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-text" id="progressText">0 / 0</div>
+      <button class="btn-reset" onclick="resetAll()">Сбросить</button>
+    </div>
+  </header>
+
+  <div class="section">
+    <h2>1. Установка и сборка</h2>
+    <label class="item"><input type="checkbox" data-id="1.1"><span><span class="item-title">Серверный и клиентский JAR установлены</span><span class="item-desc">На сервер положен <code>regmd-2.0.0.jar</code>, на клиент — обфусцированный <code>regmd-2.0.0-obf.jar</code>.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="1.2"><span><span class="item-title">Успешный запуск сервера и клиента без ошибок</span><span class="item-desc">В логах нет ошибок загрузки <code>RegMdMod</code>, <code>RegMdClient</code> и Mixin'ов (<code>TrackedEntityMixin</code>, <code>PlayerDisplayNameMixin</code>, <code>PlayerTabOverlayMixin</code>).</span></span></label>
+  </div>
+
+  <div class="section">
+    <h2>2. Регистрация, вход, заморозка и Spectator (3)</h2>
+    <label class="item"><input type="checkbox" data-id="2.1"><span><span class="item-title">Перевод в Spectator (3) и телепортация под бедрок</span><span class="item-desc">При первом входе игрок переводится в <code>SPECTATOR</code>, падает/телепортируется на <code>minY - 3</code> (под бедрок) и не может сдвинуться с места.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="2.2"><span><span class="item-title">Блокировка действий до авторизации</span><span class="item-desc">До ввода <code>/r</code> или <code>/l</code> нельзя писать в чат, ломать/ставить блоки, атаковать и получать урон (в т.ч. от пустоты).</span></span></label>
+    <label class="item"><input type="checkbox" data-id="2.3"><span><span class="item-title">Регистрация <code>/r &lt;пароль&gt;</code> и SHA-256</span><span class="item-desc">После <code>/r &lt;пароль&gt;</code> (минимум 4 символа) игрок возвращается в исходный режим игры и на исходные координаты. В <code>config/regmd/accounts.json</code> сохранён 64-символьный SHA-256 хэш, а не открытый пароль.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="2.4"><span><span class="item-title">Вход по <code>/l &lt;пароль&gt;</code> и обработка неверного пароля</span><span class="item-desc">Если отключить авто-вход (<code>/regmd auto off</code>) и зайти с другого HWID/очищенного клиента, неверный пароль отклоняется, а верный <code>/l &lt;пароль&gt;</code> пускает в игру.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="2.5"><span><span class="item-title">Выход до авторизации не портит позицию</span><span class="item-desc">Если выйти с сервера на экране ввода пароля и зайти снова после логина — игрок оказывается на своей реальной точке, а не под бедроком.</span></span></label>
+  </div>
+
+  <div class="section">
+    <h2>3. Авто-авторизация, HWID, смурфы и HWID-бан</h2>
+    <label class="item"><input type="checkbox" data-id="3.1"><span><span class="item-title">Клиентские команды <code>/regmd</code></span><span class="item-desc">Проверить <code>/regmd status</code>, <code>/regmd hwid</code>, <code>/regmd auto off</code>, <code>/regmd auto on</code>, <code>/regmd setpassword &lt;пароль&gt;</code>, <code>/regmd clear</code>.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="3.2"><span><span class="item-title">Автовход по HWID без ввода <code>/l</code></span><span class="item-desc">При повторном заходе с того же ПК сервер автоматически авторизует игрока с сообщением <code>Вход выполнен автоматически по HWID!</code>.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="3.3"><span><span class="item-title">Детект смурфа (второй аккаунт с того же HWID)</span><span class="item-desc">При заходе с другого ника/UUID с тем же HWID: в консоли появляется <code>[RegMD-Smurf]</code>, онлайн-OP видят оповещение сразу, оффлайн-OP — при следующем входе (<code>config/regmd/smurf_alerts.json</code>).</span></span></label>
+    <label class="item"><input type="checkbox" data-id="3.4"><span><span class="item-title">Бан по железу <code>/hwidban</code> и разбан <code>/hwidunban</code></span><span class="item-desc">После <code>/hwidban &lt;ник&gt; &lt;причина&gt;</code> игрока (и все его твинки с тем же HWID) кикает сразу и при любых попытках перезайти, даже с нового ника. <code>/hwidbanlist</code> показывает бан, <code>/hwidunban</code> снимает его.</span></span></label>
+  </div>
+
+  <div class="section">
+    <h2>4. Шифрование (X25519 + AES-256-GCM) и Анти-чит</h2>
+    <label class="item"><input type="checkbox" data-id="4.1"><span><span class="item-title">Кик ванильного клиента / клиента без мода</span><span class="item-desc">При заходе без <code>regmd-2.0.0-obf.jar</code> (через ~10 секунд таймаута challenge) сервер отключает игрока с сообщением о требовании мода RegMD.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="4.2"><span><span class="item-title">Дамп модов, ресурспаков и шейдеров (<code>/ac mods &lt;ник&gt;</code>)</span><span class="item-desc">В папке <code>config/regmd/anticheat/mod_dumps/</code> создаётся JSON со списком модов, активных ресурспаков и шейдеров + их точными <code>SHA-256</code> хэшами.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="4.3"><span><span class="item-title">Детект подозрительных классов, ресурспаков и шейдеров</span><span class="item-desc">Тестовый архив/ресурспак с ключевым словом (например <code>xray_test.zip</code>) вызывает предупреждение у онлайн/оффлайн OP и запись в <code>config/regmd/anticheat/suspicious/&lt;ник&gt;.log</code> (проверить также <code>/ac alerts</code>).</span></span></label>
+  </div>
+
+  <div class="section">
+    <h2>5. Префиксы, цвета ников, /vanish и Tab</h2>
+    <label class="item"><input type="checkbox" data-id="5.1"><span><span class="item-title">Префиксы и цвета ников без конфликта со Scoreboard</span><span class="item-desc"><code>/prefix &lt;ник&gt; &amp;c[Admin]</code> и <code>/nickcolor &lt;ник&gt; gold</code> (или <code>#FF5500</code>) отображаются в чате, в Tab и над головой; <code>clear</code> сбрасывает их.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="5.2"><span><span class="item-title"><code>/vanish</code> (<code>/v</code>) скрывает от обычных игроков и ESP</span><span class="item-desc">Обычный игрок не видит админа в Tab и не видит его сущность в мире (включая хитбоксы/ESP). Другой OP видит тег <code>[V]</code>. Повторный <code>/vanish</code> возвращает видимость.</span></span></label>
+    <label class="item"><input type="checkbox" data-id="5.3"><span><span class="item-title">Улучшенный Tab (TPS, MSPT, Ping)</span><span class="item-desc">В футере Tab отображаются <code>TPS</code>, <code>MSPT</code> и свой <code>Ping</code>, а рядом с каждым игроком в списке — его пинг <code>[XXms]</code>.</span></span></label>
+  </div>
+</div>
+
+<script>
+  const boxes = document.querySelectorAll('input[type="checkbox"]');
+  const fill = document.getElementById('progressFill');
+  const text = document.getElementById('progressText');
+
+  function updateProgress() {
+    let checked = 0;
+    boxes.forEach(b => { if (b.checked) checked++; });
+    const pct = boxes.length ? Math.round((checked / boxes.length) * 100) : 0;
+    fill.style.width = pct + '%';
+    text.textContent = `${checked} / ${boxes.length} (${pct}%)`;
+  }
+
+  boxes.forEach(b => {
+    const saved = localStorage.getItem('regmd_chk_' + b.dataset.id);
+    if (saved === '1') b.checked = true;
+    b.addEventListener('change', () => {
+      localStorage.setItem('regmd_chk_' + b.dataset.id, b.checked ? '1' : '0');
+      updateProgress();
+    });
+  });
+
+  function resetAll() {
+    boxes.forEach(b => {
+      b.checked = false;
+      localStorage.removeItem('regmd_chk_' + b.dataset.id);
+    });
+    updateProgress();
+  }
+
+  updateProgress();
+</script>
+</body>
+</html>

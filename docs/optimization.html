@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RegMD 2.0.0 — Аудит кода и план оптимизаций</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181c26;
+      --border: #2a3142;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 16px 64px;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header, .finding {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .subtitle { color: var(--muted); margin: 0; }
+    .nav { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .nav a {
+      color: var(--accent);
+      text-decoration: none;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .nav a.active { background: rgba(88,166,255,0.15); border-color: var(--accent); }
+    .finding-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .finding-title { font-size: 1.1rem; font-weight: 700; }
+    .prio {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .p-high { background: rgba(248,81,73,0.15); color: var(--red); }
+    .p-med { background: rgba(210,153,34,0.15); color: var(--yellow); }
+    .p-low { background: rgba(63,185,80,0.15); color: var(--green); }
+    .file { color: var(--accent); font-size: 0.88rem; margin-bottom: 8px; display: block; }
+    p { margin: 6px 0; color: var(--muted); }
+    strong { color: var(--text); }
+    code {
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      color: #a5d6ff;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="nav">
+      <a href="checklist.html">Чек-лист проверки</a>
+      <a href="commands.html">Команды и реализация</a>
+      <a href="optimization.html" class="active">Анализ и оптимизации</a>
+    </div>
+    <h1>RegMD 2.0.0 — Анализ кода и рекомендации по оптимизации</h1>
+    <p class="subtitle">Конкретные точки роста по производительности (TPS/FPS), памяти, диску и безопасности</p>
+  </header>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">1. Кэширование футера Tab вместо пересборки на каждом кадре</span>
+      <span class="prio p-high">Высокий приоритет (FPS / GC)</span>
+    </div>
+    <span class="file">src/client/java/com/regmd/client/mixin/PlayerTabOverlayMixin.java &rarr; regmd$updateStatsFooter</span>
+    <p><strong>Сейчас:</strong> Инжект в <code>PlayerTabOverlay.render()</code> срабатывает каждый кадр (60–240+ раз в секунду) при открытом Tab, заново формируя <code>String.format(...)</code>, несколько <code>Component.literal(...)</code> и вызывая <code>this.setFooter(...)</code>.</p>
+    <p><strong>Оптимизация:</strong> Кэшировать собранный <code>Component</code> и пересобирать его только тогда, когда изменились <code>tps</code>, <code>mspt</code> (раз в секунду) или <code>selfPing</code>. Это полностью уберёт лишние аллокации на рендер-потоке.</p>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">2. Кэширование отформатированных префиксов и цветов ников</span>
+      <span class="prio p-high">Высокий приоритет (FPS / GC)</span>
+    </div>
+    <span class="file">src/client/java/com/regmd/client/mixin/PlayerDisplayNameMixin.java &amp; PlayerTabOverlayMixin.java</span>
+    <p><strong>Сейчас:</strong> <code>TextFormatUtil.formatDisplayName(...)</code> парсит <code>&amp;</code>-коды префикса и цвет ника при каждом вызове <code>getDisplayName()</code> (каждый кадр для каждого видимого игрока) и при каждом рендере строки Tab.</p>
+    <p><strong>Оптимизация:</strong> Вычислять готовый <code>Component</code> один раз при получении <code>ProfileSyncPayload</code> в <code>ClientProfileCache</code> и хранить его рядом с записью профиля. На рендере останется только вернуть готовый объект (или скопировать для добавления пинга).</p>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">3. Асинхронная запись JSON-хранилищ на сервере</span>
+      <span class="prio p-high">Высокий приоритет (TPS)</span>
+    </div>
+    <span class="file">AuthStorage.java, HwidBanStorage.java, SmurfAlertStorage.java, AntiCheatStorage.java, PlayerProfileStorage.java</span>
+    <p><strong>Сейчас:</strong> Методы <code>save()</code> вызывают <code>Files.writeString(...)</code> синхронно на главном серверном потоке (например, при регистрации, бане или срабатывании алертов).</p>
+    <p><strong>Оптимизация:</strong> Вынести запись на диск в единый фоновый <code>SingleThreadExecutor</code> (с копированием снимка данных перед записью), чтобы диск никогда не вызывал микрофриз TPS.</p>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">4. Кэш vanished-игроков в AdminManager.tick()</span>
+      <span class="prio p-med">Средний приоритет (TPS / GC)</span>
+    </div>
+    <span class="file">src/main/java/com/regmd/admin/AdminManager.java &rarr; tick()</span>
+    <p><strong>Сейчас:</strong> На каждом серверном тике (20 раз/сек) для каждого онлайн-игрока вызывается <code>isVanished(player.getUUID())</code>, что делает <code>uuid.toString()</code>, поиск в <code>ConcurrentHashMap</code> и при отсутствии записи создаёт новый <code>new PlayerProfile("", "", false)</code>.</p>
+    <p><strong>Оптимизация:</strong> Поддерживать отдельный <code>Set&lt;UUID&gt; vanishedPlayers</code> в памяти (обновлять при загрузке, входе и переключении <code>/vanish</code>). Проверка <code>vanishedPlayers.isEmpty()</code> займёт O(1) без единой аллокации.</p>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">5. Инкрементальная синхронизация профилей вместо полной рассылки</span>
+      <span class="prio p-med">Средний приоритет (Сеть)</span>
+    </div>
+    <span class="file">src/main/java/com/regmd/admin/AdminManager.java &rarr; syncAllProfiles()</span>
+    <p><strong>Сейчас:</strong> При любом изменении одного префикса, цвета или <code>/vanish</code> сервер заново отправляет профили всех онлайн-игроков всем игрокам.</p>
+    <p><strong>Оптимизация:</strong> Отправлять полный список только новому игроку при входе, а при изменении конкретного профиля рассылать дельту с одной записью.</p>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">6. Шифрование сохранённого пароля в клиентском конфиге</span>
+      <span class="prio p-med">Средний приоритет (Безопасность)</span>
+    </div>
+    <span class="file">src/client/java/com/regmd/client/ClientAuthConfig.java</span>
+    <p><strong>Сейчас:</strong> Для авто-авторизации пароль сохраняется в <code>config/regmd-client.json</code> в открытом виде.</p>
+    <p><strong>Оптимизация:</strong> Шифровать поле пароля ключом AES, производным от локального HWID (<code>ClientHwidProvider</code>), чтобы при случайном просмотре или отправке папки <code>config/</code> другим людям пароль нельзя было прочитать.</p>
+  </div>
+
+  <div class="finding">
+    <div class="finding-head">
+      <span class="finding-title">7. Защита от переполнения памяти в AntiCheatManager.pendingDumps</span>
+      <span class="prio p-low">Низкий приоритет (Память)</span>
+    </div>
+    <span class="file">src/main/java/com/regmd/anticheat/AntiCheatManager.java</span>
+    <p><strong>Сейчас:</strong> Если админ вызвал <code>/ac mods &lt;ник&gt;</code>, а игрок вышел до отправки всех чанков, запись в <code>pendingDumps</code> остаётся в памяти до перезапуска сервера.</p>
+    <p><strong>Оптимизация:</strong> Очищать записи <code>pendingDumps</code> по <code>targetUuid</code> в обработчике <code>DISCONNECT</code> или по таймауту (например, 30 секунд).</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# Gradle & Fabric Loom
+.gradle/
+build/
+run/
+out/
+hs_err_*.log
+replay_pid*.log
+
+# Backups & local test artifacts
+backups/
+11/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# OS
+.DS_Store
+Thumbs.db

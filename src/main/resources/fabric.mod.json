@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "regmd",
+	"version": "${version}",
+	"name": "RegMD",
+	"description": "Authentication (/r, /l), HWID auto-login & bans, encrypted X25519/AES-GCM anti-cheat, prefixes, /vanish, and enhanced Tab.",
+	"authors": [
+		"regmd"
+	],
+	"license": "MIT",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.regmd.RegMdMod"
+		],
+		"client": [
+			"com.regmd.client.RegMdClient"
+		]
+	},
+	"mixins": [
+		"regmd.mixins.json",
+		{
+			"config": "regmd.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

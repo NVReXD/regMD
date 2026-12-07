@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.regmd.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerDisplayNameMixin",
+    "PlayerTabOverlayMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
